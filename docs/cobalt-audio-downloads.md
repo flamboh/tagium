@@ -39,6 +39,47 @@ Deploy with:
 flyctl deploy --config fly.cobalt.toml
 ```
 
+### YouTube response header overflow
+
+Production sets `NODE_OPTIONS=--max-http-header-size=32768` in `fly.cobalt.toml`.
+The wrapper passes its environment to the Cobalt child. Neither the pinned base image nor the
+previous deployment configuration sets `NODE_OPTIONS`; preserve any additional runtime options
+when applying this setting. Inspect the live Machine environment and Fly secret names before
+merging: a secret named `NODE_OPTIONS` would override the configuration.
+
+The pinned base digest `da74e9ae6221fd5b0dbdd24a0c3893ec140c4e8a067dd8cec59f0569e5883425`
+contains Cobalt 11.7.1 at commit `df90872a17c751f9967d1e55174f0369901f65e2`, Node 24.22.1,
+undici 6.24.1 and youtubei.js 17.0.1. This undici version defaults its client limit to
+`maxHeaderSize || http.maxHeaderSize`, so the Node flag also raises its outbound header limit.
+No Cobalt source patch or `HTTP_MAX_HEADER_SIZE` environment variable is needed for this image.
+This addresses `UND_ERR_HEADERS_OVERFLOW`, not YouTube IP blocks or empty media streams.
+
+Reproduce against the pinned runtime, without external networking or provider requests:
+
+```sh
+cobalt_image=$(awk '/^FROM / { print $2; exit }' Dockerfile.cobalt)
+docker run --rm --network none --entrypoint node \
+  -v "$PWD/scripts/verify-cobalt-headers.mjs:/tmp/verify.mjs:ro" \
+  "$cobalt_image" /tmp/verify.mjs --baseline
+docker run --rm --network none --entrypoint node \
+  -e NODE_OPTIONS=--max-http-header-size=32768 \
+  -v "$PWD/scripts/verify-cobalt-headers.mjs:/tmp/verify.mjs:ro" \
+  "$cobalt_image" /tmp/verify.mjs
+```
+
+The check exercises Node fetch, undici fetch, Agent and EnvHttpProxyAgent against a loopback HTTP
+server. A 24 KiB response header fails at the baseline 16 KiB limit and succeeds at 32 KiB;
+40 KiB still fails, and a small response works after the rejected responses. Repeat this check whenever
+changing the base image. These are parser tests, not real YouTube import verification.
+
+`.github/workflows/ci.yaml` automatically deploys Cobalt changes on `main` with `flyctl deploy`
+after verification, then runs the Live smoke workflow. PR checks do not deploy production or run
+this private-image check. Before merging a header-limit change, confirm Fly access, preserve the
+existing Machine and its runtime options, and verify that deployment will update it in place.
+Do not replace or destroy Machine `080336df2d36e8` for this change. After deployment, check readiness,
+resolve and download YouTube audio from inside that Machine, and confirm Live smoke passes.
+Never run provider requests from the home-network development machine.
+
 ### YouTube login required
 
 YouTube blocks some Fly egress IPs with `LOGIN_REQUIRED` ("sign in to confirm you're not a bot"),
