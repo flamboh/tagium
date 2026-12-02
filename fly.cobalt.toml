@@ -10,6 +10,7 @@ dockerfile = "Dockerfile.cobalt"
 app = "node /app/cobalt-machine-proxy.mjs"
 
 [env]
+NODE_OPTIONS = "--max-http-header-size=32768"
 API_URL = "https://tagium-cobalt.fly.dev/"
 CUSTOM_INNERTUBE_CLIENT = "TV_SIMPLY"
 YOUTUBE_GENERATE_PO_TOKENS = "1"
