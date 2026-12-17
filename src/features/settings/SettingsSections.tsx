@@ -191,6 +191,27 @@ export function ImportingSettingsSection({ settings, onChange }: SettingsSection
           </span>
         </span>
       </label>
+      <label className={checkboxRowClassName}>
+        <Checkbox
+          checked={settings.autoCleanUpTitles}
+          onCheckedChange={(checked) =>
+            onChange({
+              ...settings,
+              autoCleanUpTitles: checked === true,
+            })
+          }
+          className="mt-0.5"
+        />
+        <span className="space-y-0.5">
+          <span className="block text-sm font-medium leading-5">
+            clean up track titles automatically
+          </span>
+          <span className="block text-xs leading-5 text-muted-foreground">
+            removes repeated artist names, album names, and labels like (official audio) from new
+            imports. you can undo it from the notification.
+          </span>
+        </span>
+      </label>
     </section>
   );
 }

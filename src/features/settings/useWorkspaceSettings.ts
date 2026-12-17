@@ -33,6 +33,7 @@ export const useWorkspaceSettings = ({
         previous.applySoundCloudAlbumCoverToTracks !==
           nextSettings.applySoundCloudAlbumCoverToTracks ||
         previous.downloadAfterImport !== nextSettings.downloadAfterImport ||
+        previous.autoCleanUpTitles !== nextSettings.autoCleanUpTitles ||
         previous.advancedMetadata !== nextSettings.advancedMetadata ||
         previous.djAnalysis !== nextSettings.djAnalysis ||
         previous.keyNotation !== nextSettings.keyNotation ||
@@ -56,6 +57,7 @@ export const useWorkspaceSettings = ({
           audioFormat: nextSettings.audioFormat,
           applySoundCloudCover: nextSettings.applySoundCloudAlbumCoverToTracks,
           downloadAfterImport: nextSettings.downloadAfterImport,
+          autoCleanUpTitles: nextSettings.autoCleanUpTitles,
           advancedMetadata: nextSettings.advancedMetadata,
           djAnalysis: nextSettings.djAnalysis,
           keyNotation: nextSettings.keyNotation,

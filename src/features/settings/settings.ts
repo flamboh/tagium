@@ -29,6 +29,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   audioFormat: "mp3",
   applySoundCloudAlbumCoverToTracks: true,
   downloadAfterImport: false,
+  autoCleanUpTitles: false,
   advancedMetadata: false,
   djAnalysis: false,
   keyNotation: "standard",
@@ -65,6 +66,7 @@ const storedAppSettingsSchema = Schema.Struct({
     DEFAULT_APP_SETTINGS.applySoundCloudAlbumCoverToTracks,
   ),
   downloadAfterImport: booleanWithDefault(DEFAULT_APP_SETTINGS.downloadAfterImport),
+  autoCleanUpTitles: booleanWithDefault(DEFAULT_APP_SETTINGS.autoCleanUpTitles),
   advancedMetadata: booleanWithDefault(DEFAULT_APP_SETTINGS.advancedMetadata),
   djAnalysis: booleanWithDefault(DEFAULT_APP_SETTINGS.djAnalysis),
   keyNotation: Schema.Literals(KEY_NOTATION_OPTIONS).pipe(

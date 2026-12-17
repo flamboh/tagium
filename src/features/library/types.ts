@@ -85,6 +85,7 @@ export interface AppSettings {
   audioFormat: AudioDownloadFormat;
   applySoundCloudAlbumCoverToTracks: boolean;
   downloadAfterImport: boolean;
+  autoCleanUpTitles: boolean;
   advancedMetadata: boolean;
   djAnalysis: boolean;
   keyNotation: KeyNotation;

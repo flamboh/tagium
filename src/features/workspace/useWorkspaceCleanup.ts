@@ -25,6 +25,8 @@ export interface WorkspaceCleanup {
   dialogProps: MetadataCleanupDialogProps;
   cleanupSuggestionCountByAlbumId: ReadonlyMap<string, number>;
   onReviewAlbum: (albumId: string, returnFocusTarget: HTMLButtonElement | null) => void;
+  /** Applies title cleanup to newly imported tracks when the setting is on. */
+  cleanUpImportedTracks: () => void;
 }
 
 const suggestionsForScope = (
@@ -40,6 +42,9 @@ const suggestionsForScope = (
 
   return findMetadataCleanupSuggestions(files, albums, scope.trackIds);
 };
+
+const suggestionKey = (suggestion: MetadataCleanupSuggestion) =>
+  `${suggestion.trackId}:${suggestion.beforeTitle}:${suggestion.afterTitle}`;
 
 export const useWorkspaceCleanup = ({
   library,
@@ -57,6 +62,7 @@ export const useWorkspaceCleanup = ({
   const [returnFocusTarget, setReturnFocusTarget] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const offeredKeysRef = useRef(new Set<string>());
+  const knownTrackIdsRef = useRef(new Set<string>());
   const editorRef = useRef(editor);
   const settingsRef = useRef(settings);
   useLayoutEffect(() => {
@@ -102,67 +108,37 @@ export const useWorkspaceCleanup = ({
     [],
   );
 
-  useEffect(() => {
-    if (busy) return;
-
-    const newSuggestions = availableSuggestions.filter((suggestion) => {
-      const key = `${suggestion.trackId}:${suggestion.beforeTitle}:${suggestion.afterTitle}`;
-
-      if (offeredKeysRef.current.has(key)) return false;
-      offeredKeysRef.current.add(key);
-
-      return true;
-    });
-
-    if (newSuggestions.length === 0) return;
-    const noun = newSuggestions.length === 1 ? "track" : "tracks";
-    toast(`we found ${newSuggestions.length} ${noun} that could be cleaned up`, {
-      description: `${newSuggestions[0].beforeTitle} → ${newSuggestions[0].afterTitle}`,
-      action: {
-        label: "review",
-        onClick: () => {
-          openDialog({
-            type: "tracks",
-            trackIds: new Set(newSuggestions.map(({ trackId }) => trackId)),
-          });
-        },
-      },
-    });
-  }, [availableSuggestions, busy, openDialog]);
-
-  const apply = useCallback(
-    (selectedSuggestions: MetadataCleanupSuggestion[]) => {
+  const applyCurrentSuggestions = useCallback(
+    (
+      selectSuggestions: (
+        snapshot: ReturnType<LibraryStore["getSnapshot"]>,
+      ) => MetadataCleanupSuggestion[],
+      describeCount: (count: number) => string,
+    ) => {
       const snapshot = library.getSnapshot();
-      const selectedTrackIds = new Set(selectedSuggestions.map((suggestion) => suggestion.trackId));
+      const currentSuggestions = selectSuggestions(snapshot);
 
-      const currentSelectedSuggestions = suggestionsForScope(
-        snapshot.files,
-        snapshot.albums,
-        dialogScope,
-      ).filter((suggestion) => selectedTrackIds.has(suggestion.trackId));
+      if (currentSuggestions.length === 0) return;
 
-      if (currentSelectedSuggestions.length === 0) {
-        setOpen(false);
-
-        return;
-      }
+      // Undoing a cleanup should not bring the same suggestion back as a new offer.
+      currentSuggestions.forEach((suggestion) =>
+        offeredKeysRef.current.add(suggestionKey(suggestion)),
+      );
 
       const result = applyMetadataCleanupSuggestions(
         snapshot.files,
-        currentSelectedSuggestions,
+        currentSuggestions,
         settingsRef.current.syncFilenames,
       );
 
       library.dispatch({ type: "content-replaced", files: result.files });
-      setOpen(false);
 
       const selected = result.files.find(
         (file) => file.id === library.getSnapshot().selectedFileId,
       );
 
       if (selected?.metadata) editorRef.current.form.reset(selected.metadata);
-      const noun = currentSelectedSuggestions.length === 1 ? "track" : "tracks";
-      toast.success(`cleaned up ${currentSelectedSuggestions.length} ${noun}`, {
+      toast.success(describeCount(currentSuggestions.length), {
         description: settingsRef.current.syncFilenames
           ? "titles and synced filenames were updated"
           : "titles were updated",
@@ -185,7 +161,77 @@ export const useWorkspaceCleanup = ({
         },
       });
     },
-    [dialogScope, library],
+    [library],
+  );
+
+  // Tracks first seen with metadata are new imports. Only those are cleaned up
+  // automatically, so a title the user typed by hand is never rewritten.
+  const cleanUpImportedTracks = useCallback(() => {
+    const importedTrackIds = new Set<string>();
+
+    for (const file of library.getSnapshot().files) {
+      if (!file.metadata || knownTrackIdsRef.current.has(file.id)) continue;
+      knownTrackIdsRef.current.add(file.id);
+      importedTrackIds.add(file.id);
+    }
+
+    if (!settingsRef.current.autoCleanUpTitles || importedTrackIds.size === 0) return;
+
+    editorRef.current.commands.flush();
+    applyCurrentSuggestions(
+      (snapshot) =>
+        findMetadataCleanupSuggestions(snapshot.files, snapshot.albums, importedTrackIds),
+      (count) => `cleaned up ${count} new ${count === 1 ? "track" : "tracks"}`,
+    );
+  }, [applyCurrentSuggestions, library]);
+
+  useEffect(() => {
+    if (busy) return;
+
+    cleanUpImportedTracks();
+
+    const newSuggestions = findMetadataCleanupSuggestions(
+      library.getSnapshot().files,
+      library.getSnapshot().albums,
+    ).filter((suggestion) => {
+      const key = suggestionKey(suggestion);
+
+      if (offeredKeysRef.current.has(key)) return false;
+      offeredKeysRef.current.add(key);
+
+      return true;
+    });
+
+    if (newSuggestions.length === 0) return;
+    const noun = newSuggestions.length === 1 ? "track" : "tracks";
+    toast(`we found ${newSuggestions.length} ${noun} that could be cleaned up`, {
+      description: `${newSuggestions[0].beforeTitle} → ${newSuggestions[0].afterTitle}`,
+      action: {
+        label: "review",
+        onClick: () => {
+          openDialog({
+            type: "tracks",
+            trackIds: new Set(newSuggestions.map(({ trackId }) => trackId)),
+          });
+        },
+      },
+    });
+  }, [availableSuggestions, busy, cleanUpImportedTracks, library, openDialog]);
+
+  const apply = useCallback(
+    (selectedSuggestions: MetadataCleanupSuggestion[]) => {
+      const selectedTrackIds = new Set(selectedSuggestions.map((suggestion) => suggestion.trackId));
+
+      applyCurrentSuggestions(
+        (snapshot) =>
+          suggestionsForScope(snapshot.files, snapshot.albums, dialogScope).filter((suggestion) =>
+            selectedTrackIds.has(suggestion.trackId),
+          ),
+        (count) => `cleaned up ${count} ${count === 1 ? "track" : "tracks"}`,
+      );
+      setOpen(false);
+    },
+    [applyCurrentSuggestions, dialogScope],
   );
 
   const onReviewAlbum = useCallback(
@@ -210,5 +256,6 @@ export const useWorkspaceCleanup = ({
     },
     cleanupSuggestionCountByAlbumId,
     onReviewAlbum,
+    cleanUpImportedTracks,
   };
 };

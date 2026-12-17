@@ -42,6 +42,7 @@ type WorkspaceSidebarProps = Pick<
 
 export interface AudioWorkspace {
   cleanupDialogProps: MetadataCleanupDialogProps;
+  cleanUpImportedTracks: () => void;
   removalDialogProps: DestructiveActionDialogProps;
   albumDeletionDialogProps: DestructiveActionDialogProps;
   albumDialogProps: AlbumMetadataDialogProps;
@@ -86,6 +87,7 @@ export const useAudioWorkspace = ({
 
   return {
     cleanupDialogProps: cleanup.dialogProps,
+    cleanUpImportedTracks: cleanup.cleanUpImportedTracks,
     removalDialogProps: selection.removalDialogProps,
     albumDeletionDialogProps: album.deletionDialogProps,
     albumDialogProps: album.dialogProps,

@@ -39,6 +39,9 @@ export function useAudioTaggerController() {
     settings,
     activateEditor,
     onImportReady: (target) => {
+      // Clean titles before the export reads them, since imports stay busy until now.
+      workspace.cleanUpImportedTracks();
+
       if (target.kind === "album") void exporting.exportAlbum(target.albumId);
       else void exporting.exportTrack(target.trackId);
     },
