@@ -239,8 +239,8 @@ export function EditingSettingsSection({ settings, onChange }: SettingsSectionPr
             clean up track titles automatically
           </span>
           <span className="block text-xs leading-5 text-muted-foreground">
-            removes repeated artist names, album names, and labels like (official audio) from newly
-            imported tracks. you can undo it from the notification.
+            removes repeated artist names, album names, and labels like "(official audio)" from
+            newly imported tracks. you can undo it from the notification.
           </span>
         </span>
       </label>
