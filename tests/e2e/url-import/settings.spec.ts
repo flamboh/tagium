@@ -9,6 +9,7 @@ import { expectDownloadName, test } from "../support/test";
 import {
   cobaltRequests,
   downloadTrackButton,
+  field,
   importUrl,
   mp3BitrateKbps,
   notifications,
@@ -181,4 +182,77 @@ test("downloads an album right after import even when its cover cannot be import
     expect(metadata).toMatchObject({ album: "Coverless", trackNumber: index + 1 });
     expect(metadata.picture).toHaveLength(0);
   }
+});
+
+test("cleans up a new import's title automatically when the setting is on, with undo", async ({
+  page,
+  context,
+  upstreams,
+}) => {
+  await useSettings(context, { autoCleanUpTitles: true });
+
+  const video = await upstreams.youtube.video({
+    title: "Tidy - Neat Song (Official Audio)",
+    author: "Tidy",
+    cover: null,
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "settings" }).click();
+  await page
+    .getByRole("navigation", { name: "settings sections" })
+    .getByRole("button", { name: "editing", exact: true })
+    .click();
+  await expect(
+    page.getByRole("checkbox", { name: /clean up track titles automatically/u }),
+  ).toBeChecked();
+  await backToWorkspace(page);
+
+  await importUrl(page, video.url);
+  await waitForTrackReady(page);
+
+  const title = field(page, "title");
+
+  const cleaned = notifications(page)
+    .getByRole("listitem")
+    .filter({ hasText: "cleaned up 1 new track" });
+
+  await expect(cleaned).toBeVisible();
+  await expect(title).toHaveValue("Neat Song");
+  await expect(notifications(page).getByText(/could be cleaned up/u)).toHaveCount(0);
+
+  await cleaned.getByRole("button", { name: "undo" }).click();
+  await expect(title).toHaveValue("Tidy - Neat Song (Official Audio)");
+  await expect(downloadTrackButton(page)).toBeEnabled();
+  await expect(notifications(page).getByText(/could be cleaned up/u)).toHaveCount(0);
+
+  await title.fill("Tidy - Neat Song (Lyrics)");
+  await title.blur();
+  await expect(title).toHaveValue("Tidy - Neat Song (Lyrics)");
+  await expect(
+    notifications(page).getByRole("listitem").filter({ hasText: "cleaned up" }),
+  ).toHaveCount(1);
+});
+
+test("downloads cleaned up titles when automatic cleanup and download after import are both on", async ({
+  page,
+  context,
+  upstreams,
+}) => {
+  await useSettings(context, { autoCleanUpTitles: true, downloadAfterImport: true });
+
+  const video = await upstreams.youtube.video({
+    title: "Tidy - Quick Song (Official Audio)",
+    author: "Tidy",
+    cover: null,
+  });
+
+  await page.goto("/");
+
+  const exported = await captureDownload(page, () => importUrl(page, video.url));
+  expectDownloadName(exported, "Quick Song.mp3");
+  expect((await inspectAudio(exported)).metadata).toMatchObject({
+    title: "Quick Song",
+    artist: "Tidy",
+  });
 });

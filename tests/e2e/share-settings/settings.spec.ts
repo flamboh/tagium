@@ -39,6 +39,9 @@ const settingsControls = (page: Page) => ({
   downloadAfterImport: page.getByRole("checkbox", {
     name: /^start download immediately after import/u,
   }),
+  autoCleanUpTitles: page.getByRole("checkbox", {
+    name: /^clean up track titles automatically/u,
+  }),
   advanced: page.getByRole("checkbox", { name: /^show advanced fields/u }),
   link: (name: string) => page.getByRole("switch", { name, exact: true }),
 });
@@ -60,6 +63,7 @@ const expectSettings = async (
     bitrate: string;
     soundcloudCover: boolean;
     downloadAfterImport: boolean;
+    autoCleanUpTitles: boolean;
     advanced: boolean;
     links: boolean;
   },
@@ -71,6 +75,7 @@ const expectSettings = async (
   await expect(controls.soundcloudCover).toBeChecked({ checked: expected.soundcloudCover });
   await expect(controls.downloadAfterImport).toBeChecked({ checked: expected.downloadAfterImport });
   await openSettings(page, "editing");
+  await expect(controls.autoCleanUpTitles).toBeChecked({ checked: expected.autoCleanUpTitles });
   await expect(controls.advanced).toBeChecked({ checked: expected.advanced });
   await openSettings(page, "linking");
 
@@ -128,6 +133,7 @@ test("every setting persists across reloads, and unreadable stored settings fall
           audioBitrate: "999",
           audioFormat: "flac",
           downloadAfterImport: "yes",
+          autoCleanUpTitles: "yes",
           metadataLinks: { artist: "no" },
         }),
       ),
@@ -140,6 +146,7 @@ test("every setting persists across reloads, and unreadable stored settings fall
     bitrate: "320",
     soundcloudCover: true,
     downloadAfterImport: false,
+    autoCleanUpTitles: false,
     advanced: false,
     links: true,
   };
@@ -156,6 +163,7 @@ test("every setting persists across reloads, and unreadable stored settings fall
   await controls.soundcloudCover.click();
   await controls.downloadAfterImport.click();
   await openSettings(page, "editing");
+  await controls.autoCleanUpTitles.click();
   await page.locator("label").filter({ hasText: "show advanced fields" }).click();
   await expect(controls.advanced).toBeChecked();
   await openSettings(page, "linking");
@@ -171,6 +179,7 @@ test("every setting persists across reloads, and unreadable stored settings fall
     bitrate: "128",
     soundcloudCover: false,
     downloadAfterImport: true,
+    autoCleanUpTitles: true,
     advanced: true,
     links: false,
   });

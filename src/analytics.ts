@@ -169,6 +169,7 @@ export type AnalyticsEvent =
       audioFormat: "best" | "mp3";
       applySoundCloudCover: boolean;
       downloadAfterImport: boolean;
+      autoCleanUpTitles: boolean;
       advancedMetadata: boolean;
       djAnalysis: boolean;
       keyNotation: "standard" | "camelot" | "both";
@@ -458,6 +459,7 @@ const CUSTOM_EVENT_PROPERTIES = {
     "audio_format",
     "apply_soundcloud_cover",
     "download_after_import",
+    "auto_clean_up_titles",
     "advanced_metadata",
     "dj_analysis",
     "key_notation",
@@ -1196,6 +1198,7 @@ const serializeEvent = (event: AnalyticsEvent, config: AnalyticsConfig, appId: A
           audio_format: event.audioFormat,
           apply_soundcloud_cover: event.applySoundCloudCover,
           download_after_import: event.downloadAfterImport,
+          auto_clean_up_titles: event.autoCleanUpTitles,
           advanced_metadata: event.advancedMetadata,
           dj_analysis: event.djAnalysis,
           key_notation: event.keyNotation,
