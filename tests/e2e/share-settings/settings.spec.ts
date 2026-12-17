@@ -74,8 +74,8 @@ const expectSettings = async (
   await expect(controls.bitrate).toHaveAccessibleName(`mp3 bitrate, ${expected.bitrate} kbps`);
   await expect(controls.soundcloudCover).toBeChecked({ checked: expected.soundcloudCover });
   await expect(controls.downloadAfterImport).toBeChecked({ checked: expected.downloadAfterImport });
-  await expect(controls.autoCleanUpTitles).toBeChecked({ checked: expected.autoCleanUpTitles });
   await openSettings(page, "editing");
+  await expect(controls.autoCleanUpTitles).toBeChecked({ checked: expected.autoCleanUpTitles });
   await expect(controls.advanced).toBeChecked({ checked: expected.advanced });
   await openSettings(page, "linking");
 
@@ -162,8 +162,8 @@ test("every setting persists across reloads, and unreadable stored settings fall
   await chooseOption(page, /^mp3 bitrate, /u, "mp3 bitrate", /^128 kbps$/u);
   await controls.soundcloudCover.click();
   await controls.downloadAfterImport.click();
-  await controls.autoCleanUpTitles.click();
   await openSettings(page, "editing");
+  await controls.autoCleanUpTitles.click();
   await page.locator("label").filter({ hasText: "show advanced fields" }).click();
   await expect(controls.advanced).toBeChecked();
   await openSettings(page, "linking");

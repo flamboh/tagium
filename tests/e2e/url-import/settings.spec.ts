@@ -198,7 +198,11 @@ test("cleans up a new import's title automatically when the setting is on, with 
   });
 
   await page.goto("/");
-  await openImportSettings(page);
+  await page.getByRole("button", { name: "settings" }).click();
+  await page
+    .getByRole("navigation", { name: "settings sections" })
+    .getByRole("button", { name: "editing", exact: true })
+    .click();
   await expect(
     page.getByRole("checkbox", { name: /clean up track titles automatically/u }),
   ).toBeChecked();
